@@ -80,16 +80,38 @@
     return word.slice(0, i);
   }
 
-  // ---------------- Estado guardado ----------------
-  function load() {
-    try {
-      const s = JSON.parse(localStorage.getItem(STORE_KEY));
-      if (s && s.words) return s;
-    } catch (e) { /* datos corruptos: empezar de nuevo */ }
-    return { name: "", sound: true, level: 1, words: {}, sessions: [] };
+  // ---------------- Estado guardado: varios jugadores por celular ----------------
+  // db = { hogar: código secreto del celular, current: id del jugador actual, players: { id: jugador } }
+  // store = el jugador que está jugando ahora (sus palabras, rondas, nivel y copia en la nube)
+  const DB_KEY = "juegoPalabras.v2";
+  let db = null;
+  let store = null;
+  function newPlayer(name) {
+    return { id: uuid(), name, sound: true, level: 1, words: {}, sessions: [], cloud: null };
   }
-  let store = load();
-  const save = () => localStorage.setItem(STORE_KEY, JSON.stringify(store));
+  function loadDb() {
+    try {
+      const d = JSON.parse(localStorage.getItem(DB_KEY));
+      if (d && d.players && d.hogar) return d;
+    } catch (e) { /* datos corruptos: empezar de nuevo */ }
+    const d = { v: 2, hogar: uuid(), current: null, players: {} };
+    // Migración desde la primera versión (un solo jugador sin nombre obligatorio)
+    try {
+      const old = JSON.parse(localStorage.getItem(STORE_KEY));
+      if (old && old.words) {
+        const pl = Object.assign(newPlayer(old.name || "Jugador"), old, { cloud: null });
+        if (!pl.name) pl.name = "Jugador";
+        d.players[pl.id] = pl;
+        d.current = pl.id;
+      }
+    } catch (e) { /* nada para migrar */ }
+    return d;
+  }
+  const save = () => localStorage.setItem(DB_KEY, JSON.stringify(db));
+  // Orden fijo (por orden de creación) para que cada uno encuentre su botón siempre en el mismo lugar
+  const playersList = () => Object.values(db.players);
+  const lastPlayed = (pl) => (pl.sessions.length ? pl.sessions[pl.sessions.length - 1].t : 0);
+  const nameTaken = (name, exceptId) => Object.values(db.players).some((pl) => pl.id !== exceptId && norm(pl.name) === norm(name));
   const wstat = (w) => (store.words[w] = store.words[w] || { box: 0, seen: 0, last: 0, bestMs: 0 });
 
   // ---------------- Elegir palabras de la ronda ----------------
@@ -129,7 +151,8 @@
     return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   }
   function renderHome() {
-    $("greeting").textContent = store.name ? "¡Hola, " + store.name + "!" : "¡Hola!";
+    $("greeting").textContent = "¡Hola, " + store.name + "!";
+    $("btn-switch").textContent = "👤 No soy " + store.name + " · cambiar de jugador";
     const today = store.sessions.filter((s) => s.day === todayKey());
     const n = today.reduce((a, s) => a + s.items.length, 0);
     $("today-note").textContent = n ? "Hoy ya practicaste " + n + " palabras. ¡Bien!" : "";
@@ -385,6 +408,7 @@
   // Teclado físico (computadora)
   document.addEventListener("keydown", (e) => {
     if (!$("screen-game").classList.contains("active")) {
+      if (e.target && e.target.tagName === "INPUT") return;
       if (e.key === "Enter" && $("screen-right").classList.contains("active")) { e.preventDefault(); next(); }
       return;
     }
@@ -456,28 +480,40 @@
       method: "POST",
       headers: { apikey: NUBE.key, "Content-Type": "application/json" },
       body: JSON.stringify(body),
-    }).then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+    }).then(async (r) => {
+      if (!r.ok) { const e = new Error("HTTP " + r.status); e.body = await r.text().catch(() => ""); throw e; }
+      return r.json();
+    });
   }
-  function ensureCloud() {
-    if (!store.cloud || !UUID_RE.test(store.cloud.code || "")) store.cloud = { code: uuid(), family: "", last: "", pending: true };
+  function ensureCloud(pl) {
+    if (!pl.cloud || !UUID_RE.test(pl.cloud.code || "")) pl.cloud = { code: uuid(), family: "", last: "", pending: true };
   }
-  const payload = () => ({ name: store.name, sound: store.sound, level: store.level, words: store.words, sessions: store.sessions });
-  let pushing = false;
-  async function pushCloud() {
-    ensureCloud();
-    store.cloud.pending = true; save();
-    if (pushing) return;
-    pushing = true;
-    try {
-      const r = await rpc("juego_guardar", { p_codigo: store.cloud.code, p_datos: payload() });
-      store.cloud.family = r.codigo_familia;
-      store.cloud.last = r.actualizado;
-      store.cloud.pending = false;
-      save();
-    } catch (e) { /* sin internet: queda pendiente y se reintenta después */ }
-    pushing = false;
-    renderCloud();
+  const payload = (pl) => ({ name: pl.name, sound: pl.sound, level: pl.level, words: pl.words, sessions: pl.sessions });
+  const pushing = new Set();
+  async function pushCloud(pl = store) {
+    if (!pl) return;
+    ensureCloud(pl);
+    pl.cloud.pending = true; save();
+    if (pushing.has(pl.id)) return;
+    pushing.add(pl.id);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const r = await rpc("juego_guardar", { p_codigo: pl.cloud.code, p_datos: payload(pl), p_hogar: db.hogar });
+        pl.cloud.family = r.codigo_familia;
+        pl.cloud.last = r.actualizado;
+        pl.cloud.pending = false;
+        save();
+        break;
+      } catch (e) {
+        // Si el código ya pertenece a otro celular, se genera uno nuevo y se reintenta una vez
+        if (attempt === 0 && e.body && e.body.includes("otro celular")) { pl.cloud = { code: uuid(), family: "", last: "", pending: true }; save(); continue; }
+        break; // sin internet: queda pendiente y se reintenta al abrir el juego
+      }
+    }
+    pushing.delete(pl.id);
+    if (pl === store) renderCloud();
   }
+  const pushAll = () => Object.values(db.players).forEach((pl) => { if (!pl.cloud || pl.cloud.pending || !pl.cloud.family) pushCloud(pl); });
   const familyLink = () => store.cloud && store.cloud.family
     ? location.origin + location.pathname + "?familia=" + store.cloud.family : "";
   function renderCloud() {
@@ -488,7 +524,7 @@
       : "✔ Copia guardada el " + new Date(c.last).toLocaleString("es-AR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) + ".";
     $("family-link").textContent = familyLink() || "El link aparece después de la primera copia.";
     $("btn-share").disabled = !familyLink();
-    $("player-code").textContent = c.code;
+    $("device-code").textContent = db.hogar;
   }
 
   // Vista de la familia: ?familia=CÓDIGO muestra los avances en modo solo lectura
@@ -520,7 +556,10 @@
   $("btn-progress").addEventListener("click", () => { renderProgress(); show("screen-progress"); });
   $("btn-back").addEventListener("click", () => { renderHome(); show("screen-home"); });
   $("btn-save").addEventListener("click", () => {
-    store.name = $("set-name").value.trim();
+    const newName = $("set-name").value.trim();
+    if (!newName) { alert("Escribí un nombre."); return; }
+    if (nameTaken(newName, store.id)) { alert("Ya hay otro jugador con ese nombre en este celular."); return; }
+    store.name = newName;
     store.level = Number($("set-level").value) || 1;
     store.sound = $("set-sound").checked;
     save();
@@ -530,8 +569,7 @@
   });
   $("btn-reset").addEventListener("click", () => {
     if (confirm("¿Seguro que querés borrar todos los avances? No se puede deshacer.")) {
-      const keep = { name: store.name, sound: store.sound, cloud: store.cloud };
-      store = Object.assign(load(), { words: {}, sessions: [], level: 1 }, keep);
+      Object.assign(store, { words: {}, sessions: [], level: 1 });
       save(); pushCloud(); renderProgress();
     }
   });
@@ -545,22 +583,79 @@
     }
     window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
   });
+  // Pasar a otro celular: con el código del celular anterior vuelven todos sus jugadores
   $("btn-restore").addEventListener("click", async () => {
     const code = $("restore-code").value.trim().toLowerCase();
     const msg = $("restore-msg");
     if (!UUID_RE.test(code)) { msg.textContent = "Ese código no tiene el formato correcto."; return; }
     msg.textContent = "Buscando…";
     try {
-      const r = await rpc("juego_leer", { p_codigo: code });
-      if (!r) { msg.textContent = "No encontré progreso con ese código."; return; }
-      if (!confirm("Se va a reemplazar el progreso de este celular por el guardado en la nube. ¿Seguir?")) { msg.textContent = ""; return; }
-      store = Object.assign({ name: "", sound: true, level: 1, words: {}, sessions: [] }, r.datos,
-        { cloud: { code, family: r.codigo_familia, last: r.actualizado, pending: false } });
+      const rows = await rpc("juego_leer_hogar", { p_hogar: code });
+      if (!rows || !rows.length) { msg.textContent = "No encontré jugadores con ese código."; return; }
+      const names = rows.map((r) => (r.datos && r.datos.name) || "Jugador").join(", ");
+      if (!confirm("Encontré: " + names + ". Se van a reemplazar los jugadores de este celular. ¿Seguir?")) { msg.textContent = ""; return; }
+      db = { v: 2, hogar: code, current: null, players: {} };
+      rows.forEach((r) => {
+        const pl = Object.assign(newPlayer("Jugador"), r.datos || {},
+          { cloud: { code: r.codigo, family: r.codigo_familia, last: r.actualizado, pending: false } });
+        db.players[pl.id] = pl;
+      });
+      store = null;
       save();
-      msg.textContent = "✔ Progreso recuperado.";
-      renderProgress(); renderHome();
+      msg.textContent = "✔ Listo, recuperé " + rows.length + (rows.length === 1 ? " jugador." : " jugadores.");
+      showWho();
     } catch (e) { msg.textContent = "No se pudo conectar. Probá de nuevo con internet."; }
   });
+
+  // ---------------- ¿Quién juega? ----------------
+  function selectPlayer(id) {
+    db.current = id;
+    store = db.players[id];
+    save();
+    renderHome();
+    show("screen-home");
+  }
+  function showWho() {
+    const list = $("who-list");
+    list.innerHTML = "";
+    const pls = playersList();
+    pls.forEach((pl) => {
+      const b = document.createElement("button");
+      b.className = "big-btn primary";
+      const lp = lastPlayed(pl);
+      const days = lp ? Math.floor((Date.now() - lp) / 86400000) : -1;
+      const when = days < 0 ? "Todavía no jugó" : days === 0 ? "Jugó hoy" : days === 1 ? "Jugó ayer" : "Jugó hace " + days + " días";
+      b.innerHTML = '<span class="ico">👤</span><span><b></b><small></small></span>';
+      b.querySelector("b").textContent = pl.name;
+      b.querySelector("small").textContent = when;
+      b.addEventListener("click", () => selectPlayer(pl.id));
+      list.appendChild(b);
+    });
+    $("who-title").textContent = pls.length ? "¿Quién juega?" : "¡Bienvenido!";
+    $("new-player").hidden = pls.length > 0;
+    $("btn-new-player").hidden = pls.length === 0;
+    $("new-name").value = "";
+    $("new-msg").textContent = "";
+    $("restore-box").hidden = pls.length > 0;
+    show("screen-who");
+  }
+  $("btn-switch").addEventListener("click", showWho);
+  $("btn-new-player").addEventListener("click", () => {
+    $("new-player").hidden = false;
+    $("btn-new-player").hidden = true;
+    $("new-name").focus();
+  });
+  function createPlayer() {
+    const name = $("new-name").value.trim().replace(/\s+/g, " ");
+    if (!norm(name)) { $("new-msg").textContent = "Escribí tu nombre para empezar."; return; }
+    if (nameTaken(name)) { $("new-msg").textContent = "Ya hay un jugador con ese nombre: tocá su botón de arriba."; return; }
+    const pl = newPlayer(name.charAt(0).toUpperCase() + name.slice(1));
+    db.players[pl.id] = pl;
+    selectPlayer(pl.id);
+    pushCloud(pl);
+  }
+  $("btn-create").addEventListener("click", createPlayer);
+  $("new-name").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); createPlayer(); } });
 
   // Exponer funciones para pruebas
   window.__juego = { norm, stem, check, firstSyllable, lev };
@@ -569,9 +664,10 @@
   if (familyParam && UUID_RE.test(familyParam)) {
     startFamilyView(familyParam);
   } else {
-    ensureCloud();
+    db = loadDb();
     save();
-    renderHome();
-    if (store.cloud.pending || !store.cloud.family) pushCloud();
+    if (db.current && db.players[db.current]) selectPlayer(db.current);
+    else showWho();
+    pushAll();
   }
 })();

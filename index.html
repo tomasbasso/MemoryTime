@@ -9,11 +9,39 @@
 </head>
 <body>
 
+  <!-- ¿QUIÉN JUEGA? -->
+  <section id="screen-who" class="screen">
+    <div class="home">
+      <h1 id="who-title">¿Quién juega?</h1>
+      <div id="who-list"></div>
+      <button class="big-btn secondary" id="btn-new-player">
+        <span class="ico">➕</span>
+        <span><b>Agregar jugador</b><small>Para alguien que juega por primera vez</small></span>
+      </button>
+      <div id="new-player" class="new-player" hidden>
+        <label class="field big-field">¿Cómo te llamás?
+          <input type="text" id="new-name" maxlength="20" autocomplete="off" autocapitalize="words" spellcheck="false">
+        </label>
+        <button class="big-btn primary center" id="btn-create">Empezar a jugar</button>
+        <p id="new-msg" class="message"></p>
+      </div>
+      <details class="restore" id="restore-box">
+        <summary>¿Ya jugaban en otro celular? Recuperar con el código</summary>
+        <label class="field">Pegá acá el código del celular anterior:
+          <input type="text" id="restore-code" autocomplete="off" spellcheck="false" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
+        </label>
+        <button class="mid-btn" id="btn-restore">Recuperar jugadores</button>
+        <p id="restore-msg" class="small"></p>
+      </details>
+    </div>
+  </section>
+
   <!-- INICIO -->
-  <section id="screen-home" class="screen active">
+  <section id="screen-home" class="screen">
     <div class="home">
       <h1 id="greeting">¡Hola!</h1>
       <p class="sub">¿Qué querés jugar hoy?</p>
+      <button class="link-btn switch" id="btn-switch">👤 Cambiar de jugador</button>
       <button class="big-btn primary" data-mode="ver">
         <span class="ico">🖼️</span>
         <span><b>Ver y escribir</b><small>Mirá el dibujo y escribí su nombre</small></span>
@@ -101,14 +129,9 @@
       <p id="family-link" class="link-box"></p>
       <button class="mid-btn" id="btn-share">📤 Compartir link para la familia</button>
       <details class="restore">
-        <summary>Cambiar de celular o recuperar el progreso</summary>
-        <p class="small">Código del jugador (anotalo y guardalo; no lo compartas):</p>
-        <p id="player-code" class="link-box"></p>
-        <label class="field">En el celular nuevo, pegá acá el código:
-          <input type="text" id="restore-code" autocomplete="off" spellcheck="false" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
-        </label>
-        <button class="mid-btn" id="btn-restore">Recuperar progreso</button>
-        <p id="restore-msg" class="small"></p>
+        <summary>Pasar a otro celular</summary>
+        <p class="small">Código de este celular (anotalo y guardalo; no lo compartas). En el celular nuevo, al abrir el juego, tocá «¿Ya jugaban en otro celular?» y pegalo: vuelven todos los jugadores.</p>
+        <p id="device-code" class="link-box"></p>
       </details>
 
       <h2>Ajustes</h2>

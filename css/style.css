@@ -229,3 +229,12 @@ th { font-size: 16px; color: var(--muted); font-weight: 600; }
 .family-only { display: none; }
 body.family-view .family-only { display: block; }
 body.family-view .owner-only, body.family-view #btn-back { display: none; }
+
+/* ¿Quién juega? */
+.link-btn.switch { font-size: 19px; margin: -10px 0 8px; }
+.new-player { max-width: 640px; margin: 14px auto 0; text-align: left; }
+.big-field { font-size: 26px; font-weight: 700; }
+.big-field input[type=text] { font-size: 30px; padding: 14px; }
+#screen-who .restore { text-align: left; max-width: 640px; margin: 26px auto 0; }
+
+[hidden] { display: none !important; }
