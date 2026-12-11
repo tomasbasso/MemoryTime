@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#FBF7F0">
+  <title>Palabras</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- INICIO -->
+  <section id="screen-home" class="screen active">
+    <div class="home">
+      <h1 id="greeting">¡Hola!</h1>
+      <p class="sub">¿Qué querés jugar hoy?</p>
+      <button class="big-btn primary" data-mode="ver">
+        <span class="ico">🖼️</span>
+        <span><b>Ver y escribir</b><small>Mirá el dibujo y escribí su nombre</small></span>
+      </button>
+      <button class="big-btn primary" data-mode="adivinanza">
+        <span class="ico">💭</span>
+        <span><b>Adivinanzas</b><small>Leé la pista y escribí la palabra</small></span>
+      </button>
+      <button class="big-btn secondary" id="btn-progress">
+        <span class="ico">📈</span>
+        <span><b>Avances y ajustes</b><small>Para la familia</small></span>
+      </button>
+      <p class="today" id="today-note"></p>
+    </div>
+  </section>
+
+  <!-- JUEGO -->
+  <section id="screen-game" class="screen">
+    <header class="game-top">
+      <button class="link-btn" id="btn-exit">← Salir</button>
+      <div class="dots" id="dots"></div>
+    </header>
+
+    <main class="game-main">
+      <div class="prompt">
+        <div class="picture" id="picture"></div>
+        <div class="desc" id="desc"></div>
+        <div class="cat" id="cat"></div>
+      </div>
+
+      <div class="hints" id="hints"></div>
+
+      <div class="answer" id="answer" aria-live="polite"><span class="placeholder">Escribí acá…</span></div>
+      <div class="message" id="message" aria-live="polite"></div>
+
+      <div class="actions">
+        <button class="mid-btn hint" id="btn-hint">💡 Pedir pista</button>
+        <button class="mid-btn ok" id="btn-ok">✔ Listo</button>
+      </div>
+    </main>
+
+    <div class="keyboard" id="keyboard"></div>
+  </section>
+
+  <!-- ACIERTO -->
+  <section id="screen-right" class="screen">
+    <div class="right">
+      <div class="right-check">✔</div>
+      <div class="right-pic" id="right-pic"></div>
+      <div class="right-word" id="right-word"></div>
+      <div class="stars" id="right-stars"></div>
+      <p class="right-msg" id="right-msg"></p>
+      <button class="big-btn primary center" id="btn-next">Siguiente →</button>
+    </div>
+  </section>
+
+  <!-- FIN DE RONDA -->
+  <section id="screen-end" class="screen">
+    <div class="end">
+      <h1 id="end-title">¡Muy bien!</h1>
+      <div class="end-stars" id="end-stars"></div>
+      <p class="end-text" id="end-text"></p>
+      <div class="end-words" id="end-words"></div>
+      <button class="big-btn primary center" id="btn-again">Jugar otra ronda</button>
+      <button class="big-btn secondary center" id="btn-home">Volver al inicio</button>
+    </div>
+  </section>
+
+  <!-- AVANCES Y AJUSTES -->
+  <section id="screen-progress" class="screen">
+    <div class="progress">
+      <button class="link-btn" id="btn-back">← Volver</button>
+      <h1 id="progress-title">Avances</h1>
+      <p class="family-only small" id="family-updated"></p>
+      <div class="summary" id="summary"></div>
+      <h2>Últimas rondas</h2>
+      <div class="table-wrap"><table id="sessions"></table></div>
+      <h2>Palabras para repasar</h2>
+      <p id="review-words" class="review"></p>
+
+      <div class="owner-only">
+      <h2>Copia en la nube</h2>
+      <p id="cloud-status" class="small"></p>
+      <p class="small">Con este link la familia puede ver los avances desde su celular, sin poder cambiar nada:</p>
+      <p id="family-link" class="link-box"></p>
+      <button class="mid-btn" id="btn-share">📤 Compartir link para la familia</button>
+      <details class="restore">
+        <summary>Cambiar de celular o recuperar el progreso</summary>
+        <p class="small">Código del jugador (anotalo y guardalo; no lo compartas):</p>
+        <p id="player-code" class="link-box"></p>
+        <label class="field">En el celular nuevo, pegá acá el código:
+          <input type="text" id="restore-code" autocomplete="off" spellcheck="false" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
+        </label>
+        <button class="mid-btn" id="btn-restore">Recuperar progreso</button>
+        <p id="restore-msg" class="small"></p>
+      </details>
+
+      <h2>Ajustes</h2>
+      <label class="field">Nombre del jugador
+        <input type="text" id="set-name" maxlength="30" autocomplete="off">
+      </label>
+      <label class="field">Nivel de dificultad
+        <select id="set-level">
+          <option value="1">1 · Objetos y comidas de todos los días</option>
+          <option value="2">2 · Más objetos, animales y transporte</option>
+          <option value="3">3 · Palabras menos frecuentes</option>
+        </select>
+      </label>
+      <label class="field check"><input type="checkbox" id="set-sound"> Sonido suave al acertar</label>
+      <button class="mid-btn" id="btn-save">Guardar ajustes</button>
+      <button class="link-btn danger" id="btn-reset">Borrar todos los avances</button>
+      </div>
+    </div>
+  </section>
+
+  <script src="js/words.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
