@@ -1,12 +1,16 @@
 // Lista de palabras cotidianas, agrupadas por categoría.
-// Cada palabra: [palabra, dibujo, nivel, descripción, [otras respuestas válidas]]
+// Cada palabra: [palabra, dibujo, nivel, descripción, [otras respuestas válidas], foto]
 //  - palabra: como se muestra en las pistas (con acentos; al escribir no hacen falta)
-//  - dibujo: emoji antiguo (se ve bien en Android). "" = sin dibujo claro: solo aparece en Adivinanzas
+//  - dibujo: emoji (respaldo si la foto no carga). "" = sin dibujo
+//  - foto (opcional): ruta a una imagen, por ejemplo "images/familia/ana.jpg".
+//    Si no se pone, se usa la de js/fotos.js (fotos reales de bancos libres, ver images/CREDITOS.md).
+//    Las palabras sin foto ni dibujo solo aparecen en Adivinanzas.
 //  - nivel: 1 muy común · 2 común · 3 menos frecuente
 //  - descripción: "para qué sirve / cómo es"; nunca debe contener la respuesta
 //  - otras respuestas: sinónimos y regionalismos que también valen
 (function () {
-  const G = (c, list) => list.map(([w, e, n, d, alt]) => ({ w, e, n, d, alt: alt || [], c }));
+  const FOTOS = window.FOTOS || {};
+  const G = (c, list) => list.map(([w, e, n, d, alt, img]) => ({ w, e, n, d, alt: alt || [], c, img: img || FOTOS[w] || "" }));
 
   window.WORDS = [].concat(
     G("algo de la casa", [

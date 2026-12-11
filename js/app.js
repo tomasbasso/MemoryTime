@@ -120,8 +120,8 @@
     return a;
   }
   function pickRound(mode) {
-    // En "Ver y escribir" solo entran las palabras con dibujo; en Adivinanzas, todas
-    const pool = WORDS.filter((it) => it.n <= store.level && (mode !== "ver" || it.e));
+    // En "Ver y escribir" solo entran las palabras con foto o dibujo; en Adivinanzas, todas
+    const pool = WORDS.filter((it) => it.n <= store.level && (mode !== "ver" || it.img || it.e));
     const st = (it) => store.words[it.w];
     // 1) Repaso: palabras ya vistas que costaron (caja baja), las más antiguas primero
     const review = pool.filter((it) => st(it) && st(it).seen > 0 && st(it).box < 2)
@@ -158,6 +158,38 @@
     $("today-note").textContent = n ? "Hoy ya practicaste " + n + " palabras. ¡Bien!" : "";
   }
 
+  // ---------------- Fotos ----------------
+  // Si una foto no carga (sin señal, archivo faltante) se usa el emoji; si tampoco hay emoji, la descripción.
+  const badImg = new Set();
+  const hasPhoto = (it) => !!(it && it.img && !badImg.has(it.img));
+  const preloaded = new Set();
+  function preload(it) {
+    if (!it || !it.img || preloaded.has(it.img)) return;
+    preloaded.add(it.img);
+    const im = new Image();
+    im.onerror = () => badImg.add(it.img);
+    im.src = it.img;
+  }
+  // Pone en `el` la foto del ítem (o el emoji). `onFail` se llama si la foto no carga.
+  function setPicture(el, it, onFail) {
+    el.innerHTML = "";
+    el.classList.remove("has-photo");
+    if (!it) return;
+    if (hasPhoto(it)) {
+      const im = document.createElement("img");
+      im.alt = "";            // sin texto alternativo: si falla, no debe mostrar la respuesta
+      im.decoding = "async";
+      im.draggable = false;
+      im.onerror = () => { badImg.add(it.img); setPicture(el, it, onFail); if (onFail) onFail(); };
+      im.src = it.img;
+      el.appendChild(im);
+      el.classList.add("has-photo");
+    } else if (it.e) {
+      el.textContent = it.e;
+    }
+  }
+  const tag = (it) => (it.e ? it.e + " " : "") + it.w;
+
   // ---------------- Ronda ----------------
   let round = null;   // { mode, items, idx, results }
   let cur = null;     // { item, hint, typed, start, wrong }
@@ -165,6 +197,7 @@
 
   function startRound(mode) {
     round = { mode, items: pickRound(mode), idx: 0, results: [] };
+    preload(round.items[0]);
     show("screen-game");
     startItem();
   }
@@ -172,6 +205,8 @@
   function startItem() {
     const item = round.items[round.idx];
     cur = { item, hint: 0, typed: "", start: Date.now(), wrong: 0, lastKey: Date.now() };
+    preload(item);                       // en Adivinanzas aparece con la primera pista
+    preload(round.items[round.idx + 1]); // la del próximo ítem
     renderItem();
     $("message").textContent = round.idx === 0
       ? "Si no estás seguro, tocá «Pedir pista»."
@@ -204,9 +239,18 @@
     const { item, hint } = cur;
     const isVer = round.mode === "ver";
     renderDots();
-    // Lo que se ve de entrada: dibujo (ver) o descripción (adivinanza)
-    $("picture").textContent = isVer || hint >= 1 ? item.e : "";
-    $("desc").textContent = !isVer || hint >= 1 ? item.d : "";
+    // Lo que se ve de entrada: foto (ver) o descripción (adivinanza)
+    const pic = $("picture");
+    const showPic = isVer || hint >= 1;
+    if (!showPic) setPicture(pic, null);
+    else if (pic.dataset.w !== item.w || pic.dataset.bad !== String(!hasPhoto(item))) {
+      setPicture(pic, item, () => { if (cur && cur.item === item) renderItem(); });
+    }
+    pic.dataset.w = showPic ? item.w : "";
+    pic.dataset.bad = String(!hasPhoto(item));
+    // Si en "Ver" no hay nada que mirar (la foto no cargó y no hay emoji), se muestra la descripción
+    const nothingToSee = !hasPhoto(item) && !item.e;
+    $("desc").textContent = !isVer || hint >= 1 || nothingToSee ? item.d : "";
     // La categoría también es una pista de significado
     $("cat").textContent = hint >= 1 ? "Es " + item.c + "." : "";
 
@@ -238,6 +282,9 @@
     }
     $("btn-hint").disabled = hint >= MAX_HINT;
     renderTyped();
+    // Si en una pantalla muy baja no entra todo, que quede a la vista donde se escribe
+    const main = document.querySelector(".game-main");
+    if (main.scrollHeight > main.clientHeight) $("btn-ok").scrollIntoView({ block: "nearest" });
   }
 
   function renderTyped() {
@@ -255,7 +302,8 @@
     $("btn-hint").classList.remove("pulse");
     renderItem();
     const msgs = {
-      1: round.mode === "ver" ? "Acá tenés una pista sobre qué es." : "Mirá el dibujo.",
+      1: round.mode === "ver" ? "Acá tenés una pista sobre qué es."
+        : hasPhoto(cur.item) ? "Mirá la foto." : cur.item.e ? "Mirá el dibujo." : "Acá tenés otra pista.",
       2: "Te muestro la primera letra.",
       3: "Te muestro cómo empieza.",
       4: "Copiá la palabra, así la vas fijando.",
@@ -294,7 +342,7 @@
     const stars = cur.hint === 0 ? 3 : cur.hint <= 2 ? 2 : 1;
     round.results.push({ w: cur.item.w, hints: cur.hint, ms, wrong: cur.wrong, stars });
 
-    $("right-pic").textContent = cur.item.e;
+    setPicture($("right-pic"), cur.item);
     $("right-word").textContent = cur.item.w.toUpperCase();
     $("right-stars").textContent = "★".repeat(stars) + "☆".repeat(3 - stars);
     const praise = cur.hint === 0
@@ -347,7 +395,7 @@
       const it = WORDS.find((w) => w.w === x.w);
       const el = document.createElement("span");
       el.className = "end-word" + (x.hints === 0 ? " solo" : "");
-      el.textContent = it.e + " " + it.w;
+      el.textContent = tag(it);
       box.appendChild(el);
     });
     show("screen-end");
@@ -451,7 +499,7 @@
 
     const W = data.words || {};
     const toReview = WORDS.filter((it) => W[it.w] && W[it.w].seen > 0 && W[it.w].box === 0);
-    $("review-words").textContent = toReview.length ? toReview.map((it) => it.e + " " + it.w).join("   ") : "Ninguna por ahora.";
+    $("review-words").textContent = toReview.length ? toReview.map(tag).join("   ") : "Ninguna por ahora.";
 
     if (readOnly) return;
     $("set-name").value = store.name;

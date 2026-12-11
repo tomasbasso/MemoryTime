@@ -65,6 +65,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* ---------- Inicio ---------- */
 .home { width: 100%; max-width: 700px; margin: auto; padding: 30px 20px; text-align: center; }
 .home h1 { font-size: 46px; margin: 0 0 4px; }
+.home .logo { display: block; width: min(230px, 60vw); height: auto; margin: 0 auto 10px; }
 .home .sub { font-size: 28px; color: var(--muted); margin: 0 0 24px; }
 .today { color: var(--muted); font-size: 20px; margin-top: 22px; min-height: 1em; }
 
@@ -84,6 +85,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .prompt { text-align: center; }
 .picture { font-size: clamp(90px, 17vh, 170px); line-height: 1.1; }
 .picture:empty { display: none; }
+/* Foto real: ocupa el lugar que sobra (más grande en pantallas altas) y se achica
+   cuando aparecen pistas, para no tapar nunca la respuesta ni los botones. */
+#screen-game .prompt { flex: 1 0 auto; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.picture.has-photo { position: relative; flex: 1 1 0; width: 100%; min-height: 96px; max-height: min(52vh, 460px); }
+.picture.has-photo img, .right-pic.has-photo img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
+}
 .desc { font-size: 30px; font-weight: 600; max-width: 760px; }
 .desc:empty { display: none; }
 .cat { font-size: 22px; color: var(--muted); margin-top: 4px; }
@@ -139,6 +147,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   background: var(--ok); color: #fff; font-size: 60px; line-height: 96px; font-weight: 800;
 }
 .right-pic { font-size: 110px; line-height: 1.1; }
+.right-pic.has-photo { position: relative; height: clamp(120px, 30vh, 320px); margin: 4px 0; }
 .right-word { font-size: 60px; font-weight: 800; letter-spacing: 3px; color: var(--ok); }
 .stars { color: #C98A00; font-size: 48px; letter-spacing: 6px; min-height: 60px; }
 .right-msg { font-size: 28px; margin: 6px 0 18px; }
@@ -216,6 +225,13 @@ th { font-size: 16px; color: var(--muted); font-weight: 600; }
   .game-main { gap: 7px; padding-top: 2px; }
   :root { --key-h: 46px; }
   .keyboard { gap: 5px; padding-top: 6px; }
+  .picture.has-photo { min-height: 80px; }
+  .right { padding: 16px 16px; }
+  .right-check { width: 70px; height: 70px; line-height: 70px; font-size: 44px; }
+  .right-pic.has-photo { height: clamp(110px, 28vh, 220px); }
+  .right-word { font-size: 46px; }
+  .stars { font-size: 40px; min-height: 48px; }
+  .right-msg { font-size: 24px; margin: 4px 0 12px; }
 }
 
 /* Copia en la nube y vista de la familia */
@@ -238,3 +254,13 @@ body.family-view .owner-only, body.family-view #btn-back { display: none; }
 #screen-who .restore { text-align: left; max-width: 640px; margin: 26px auto 0; }
 
 [hidden] { display: none !important; }
+
+/* Celular con poca altura útil (barra del navegador visible): la foto cede lugar a las pistas */
+@media (max-height: 600px) and (max-width: 480px) {
+  .picture.has-photo { min-height: 50px; }
+  .picture { font-size: 52px; }
+  .desc { font-size: 18px; }
+  .hint-card .copy { font-size: 24px; }
+  .hint-card .slots { font-size: 22px; }
+  .game-main { gap: 5px; }
+}

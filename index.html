@@ -4,14 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <meta name="theme-color" content="#FBF7F0">
-  <title>Palabras</title>
-  <link rel="stylesheet" href="css/style.css?v=3">
+  <title>MemoryTime</title>
+  <link rel="icon" type="image/png" href="icons/favicon.png?v=5">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=5">
+  <link rel="manifest" href="manifest.json?v=5">
+  <link rel="stylesheet" href="css/style.css?v=5">
 </head>
 <body>
 
   <!-- ¿QUIÉN JUEGA? -->
   <section id="screen-who" class="screen">
     <div class="home">
+      <img class="logo" src="icons/logo.webp?v=6" alt="MemoryTime" width="800" height="702">
       <h1 id="who-title">¿Quién juega?</h1>
       <div id="who-list"></div>
       <button class="big-btn secondary" id="btn-new-player">
@@ -44,7 +48,7 @@
       <button class="link-btn switch" id="btn-switch">👤 Cambiar de jugador</button>
       <button class="big-btn primary" data-mode="ver">
         <span class="ico">🖼️</span>
-        <span><b>Ver y escribir</b><small>Mirá el dibujo y escribí su nombre</small></span>
+        <span><b>Ver y escribir</b><small>Mirá la foto y escribí su nombre</small></span>
       </button>
       <button class="big-btn primary" data-mode="adivinanza">
         <span class="ico">💭</span>
@@ -149,10 +153,12 @@
       <button class="mid-btn" id="btn-save">Guardar ajustes</button>
       <button class="link-btn danger" id="btn-reset">Borrar todos los avances</button>
       </div>
+      <p class="small credits"><a href="creditos.html">Créditos de las fotos</a></p>
     </div>
   </section>
 
-  <script src="js/words.js?v=3"></script>
-  <script src="js/app.js?v=3"></script>
+  <script src="js/fotos.js?v=5"></script>
+  <script src="js/words.js?v=5"></script>
+  <script src="js/app.js?v=5"></script>
 </body>
 </html>
